@@ -24,10 +24,8 @@ RUN pnpm install --frozen-lockfile
 # 生成 Prisma Client
 RUN cd apps/server && npx prisma generate
 
-# 构建 server（会先构建 shared-types 和 ast-engine 依赖）
-RUN pnpm --filter @easy-i18n/shared-types run build && \
-    pnpm --filter @easy-i18n/ast-engine run build && \
-    pnpm --filter @easy-i18n/server run build
+# 仅构建 server（shared-types 和 ast-engine 通过 source 方式引用，无需预编译）
+RUN pnpm --filter @easy-i18n/server run build
 
 # ==================== 阶段2：运行 ====================
 FROM node:20-slim AS runner
@@ -43,12 +41,12 @@ COPY --from=builder /app/apps/server/package.json ./apps/server/package.json
 COPY --from=builder /app/apps/server/dist ./apps/server/dist
 COPY --from=builder /app/apps/server/prisma ./apps/server/prisma
 
-# 复制 monorepo 配置和共享包
+# 复制 monorepo 配置和共享包源码
 COPY --from=builder /app/package.json /app/pnpm-workspace.yaml /app/pnpm-lock.yaml ./
 COPY --from=builder /app/packages/shared-types/package.json ./packages/shared-types/package.json
-COPY --from=builder /app/packages/shared-types/dist ./packages/shared-types/dist
+COPY --from=builder /app/packages/shared-types/src ./packages/shared-types/src
 COPY --from=builder /app/packages/ast-engine/package.json ./packages/ast-engine/package.json
-COPY --from=builder /app/packages/ast-engine/dist ./packages/ast-engine/dist
+COPY --from=builder /app/packages/ast-engine/src ./packages/ast-engine/src
 
 # 在 runner 阶段用 pnpm 安装生产依赖
 ENV DATABASE_URL="postgresql://postgres:postgres123@postgres:5432/easy_i18n?schema=public"
