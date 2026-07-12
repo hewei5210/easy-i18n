@@ -1,0 +1,58 @@
+# easy-i18n 后端服务 Dockerfile
+# 多阶段构建：构建 -> 运行
+
+# ==================== 阶段1：构建 ====================
+FROM node:20-slim AS builder
+
+WORKDIR /app
+
+# 安装 pnpm
+RUN npm install -g pnpm@9
+
+# 复制 workspace 配置
+COPY pnpm-workspace.yaml package.json turbo.json tsconfig.base.json ./
+
+# 复制 shared-types 和 ast-engine 包
+COPY packages/shared-types/ ./packages/shared-types/
+COPY packages/ast-engine/ ./packages/ast-engine/
+
+# 复制 server 应用
+COPY apps/server/ ./apps/server/
+
+# 安装依赖
+RUN pnpm install --frozen-lockfile || pnpm install
+
+# 生成 Prisma Client
+RUN cd apps/server && npx prisma generate
+
+# 构建
+RUN pnpm run build --filter=@easy-i18n/server
+
+# ==================== 阶段2：运行 ====================
+FROM node:20-slim AS runner
+
+WORKDIR /app
+
+# 安装 pnpm
+RUN npm install -g pnpm@9
+
+# 复制构建产物和必要文件
+COPY --from=builder /app/package.json /app/pnpm-workspace.yaml ./
+COPY --from=builder /app/apps/server/package.json ./apps/server/
+COPY --from=builder /app/apps/server/dist ./apps/server/dist
+COPY --from=builder /app/apps/server/prisma ./apps/server/prisma
+COPY --from=builder /app/packages/shared-types/package.json ./packages/shared-types/
+COPY --from=builder /app/packages/shared-types/src ./packages/shared-types/src
+COPY --from=builder /app/packages/ast-engine/package.json ./packages/ast-engine/
+COPY --from=builder /app/packages/ast-engine/src ./packages/ast-engine/src
+
+# 安装生产依赖
+RUN pnpm install --prod
+
+# 生成 Prisma Client
+RUN cd apps/server && npx prisma generate
+
+EXPOSE 3000
+
+# 启动命令：先执行数据库迁移，再启动服务
+CMD ["sh", "-c", "cd apps/server && npx prisma migrate deploy && node dist/main.js"]

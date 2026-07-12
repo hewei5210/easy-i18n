@@ -1,0 +1,84 @@
+# easy-i18n Docker Compose 一键部署配置
+# 基于 PRD AC-14: 提供 docker-compose 配置，一键启动全部服务
+#
+# 使用方式：
+#   docker-compose up -d          # 启动全部服务
+#   docker-compose logs -f        # 查看日志
+#   docker-compose down           # 停止全部服务
+
+services:
+  # ==================== 数据库 ====================
+  postgres:
+    image: postgres:16-alpine
+    container_name: easy-i18n-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: easy_i18n
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==================== 缓存/队列 ====================
+  redis:
+    image: redis:7-alpine
+    container_name: easy-i18n-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==================== 后端服务 ====================
+  server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.server
+    container_name: easy-i18n-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://postgres:postgres123@postgres:5432/easy_i18n?schema=public"
+      REDIS_URL: "redis://redis:6379"
+      JWT_SECRET: "easy-i18n-jwt-secret-change-in-production"
+      PORT: 3000
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    volumes:
+      - server_uploads:/app/uploads
+
+  # ==================== 前端应用 ====================
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+    container_name: easy-i18n-web
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "5173:80"
+    environment:
+      - VITE_API_BASE_URL=http://server:3000
+
+volumes:
+  postgres_data:
+  redis_data:
+  server_uploads:

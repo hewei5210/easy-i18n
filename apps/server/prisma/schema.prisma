@@ -1,0 +1,153 @@
+// easy-i18n Prisma Schema
+// 基于 PRD v1.0.0 数据模型设计
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== 用户模型 ====================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      String   @default("developer") // admin | developer | translator
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // 关联：操作日志
+  operationLogs OperationLog[]
+
+  @@map("users")
+}
+
+// ==================== 项目模型 ====================
+
+model Project {
+  id               String   @id @default(cuid())
+  name             String
+  description      String   @default("")
+  status           String   @default("not_started") // ProjectStatus 枚举值
+  localeConfig     Json     // LocaleConfig: { sourceLanguage, targetLanguages }
+  frameworkConfig  Json     // FrameworkConfig: { framework, runtime, ... }
+  scanRuleConfig   Json     // ScanRuleConfig: { includeDirs, excludeDirs, ... }
+  gitRepoConfig    Json?    // GitRepoConfig?: { platform, repoUrl, ... }
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  // 关联
+  termEntries          TermEntry[]
+  translationTasks     TranslationTask[]
+  glossaryEntries      GlossaryEntry[]
+  replacementSnapshots ReplacementSnapshot[]
+  operationLogs        OperationLog[]
+
+  @@map("projects")
+}
+
+// ==================== 词条模型 ====================
+
+model TermEntry {
+  id                 String   @id @default(cuid())
+  projectId          String   @map("project_id")
+  key                String   // i18n key
+  sourceText         String   @map("source_text") // 源语言文本
+  translations       Json     // Translation[]: [{ language, text, status, ... }]
+  status             String   @default("untranslated") // EntryStatus 枚举值
+  sourceFile         String   @map("source_file")
+  sourceLine         Int      @map("source_line")
+  tags               Json     @default("[]") // string[]
+  isMachineTranslated Boolean @default(false) @map("is_machine_translated")
+  isAiGenerated      Boolean  @default(false) @map("is_ai_generated")
+  extractedAt        DateTime @default(now()) @map("extracted_at")
+  lastModifiedAt     DateTime @updatedAt @map("last_modified_at")
+
+  // 关联
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([projectId, status])
+  @@index([projectId, key])
+  @@map("term_entries")
+}
+
+// ==================== 翻译任务模型 ====================
+
+model TranslationTask {
+  id           String   @id @default(cuid())
+  projectId    String   @map("project_id")
+  title        String
+  language     String   // 目标语言
+  assigneeId   String   @map("assignee_id")
+  assigneeName String   @map("assignee_name")
+  entryIds     Json     // string[]
+  status       String   @default("pending") // pending | in_progress | completed | overdue
+  dueDate      DateTime? @map("due_date")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // 关联
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([projectId, status])
+  @@map("translation_tasks")
+}
+
+// ==================== 术语库模型 ====================
+
+model GlossaryEntry {
+  id           String   @id @default(cuid())
+  projectId    String   @map("project_id")
+  sourceTerm   String   @map("source_term")
+  translations Json     // Record<string, string> { en: "Hello", ja: "こんにちは" }
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // 关联
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, sourceTerm])
+  @@map("glossary_entries")
+}
+
+// ==================== 替换快照模型 ====================
+
+model ReplacementSnapshot {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  files     Json     // 文件快照信息：{ filePath: originalContent }
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // 关联
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("replacement_snapshots")
+}
+
+// ==================== 操作日志模型 ====================
+
+model OperationLog {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  userId    String?  @map("user_id")
+  action    String   // 操作类型：create_project, scan, replace, translate, writeback 等
+  details   Json     // 操作详情
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // 关联
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("operation_logs")
+}

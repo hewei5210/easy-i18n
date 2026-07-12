@@ -1,0 +1,38 @@
+# easy-i18n 前端应用 Dockerfile
+# 多阶段构建：构建 -> Nginx 运行
+
+# ==================== 阶段1：构建 ====================
+FROM node:20-slim AS builder
+
+WORKDIR /app
+
+# 安装 pnpm
+RUN npm install -g pnpm@9
+
+# 复制 workspace 配置
+COPY pnpm-workspace.yaml package.json turbo.json tsconfig.base.json ./
+
+# 复制 shared-types 包
+COPY packages/shared-types/ ./packages/shared-types/
+
+# 复制 web 应用
+COPY apps/web/ ./apps/web/
+
+# 安装依赖
+RUN pnpm install --frozen-lockfile || pnpm install
+
+# 构建
+RUN pnpm run build --filter=@easy-i18n/web
+
+# ==================== 阶段2：运行 ====================
+FROM nginx:alpine AS runner
+
+# 复制构建产物到 Nginx
+COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
+
+# 复制 Nginx 配置
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
