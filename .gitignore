@@ -10,3 +10,4 @@ coverage
 .next
 .DS_Store
 prisma/migrations/dev.db
+*.tsbuildinfo

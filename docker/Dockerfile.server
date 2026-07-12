@@ -6,57 +6,56 @@ FROM node:20-slim AS builder
 
 WORKDIR /app
 
-# 安装 pnpm 和 OpenSSL（Prisma 需要）
-RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+# 安装 pnpm 和 OpenSSL
+RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN npm install -g pnpm@9
 
 # 复制 workspace 配置
-COPY pnpm-workspace.yaml package.json turbo.json tsconfig.base.json ./
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml turbo.json tsconfig.base.json ./
 
-# 复制 shared-types 和 ast-engine 包
-COPY packages/shared-types/ ./packages/shared-types/
-COPY packages/ast-engine/ ./packages/ast-engine/
-
-# 复制 server 应用
+# 复制所有 monorepo 包源码
+COPY packages/ ./packages/
 COPY apps/server/ ./apps/server/
 
-# 安装依赖
-RUN pnpm install --frozen-lockfile || pnpm install
-
-# 生成 Prisma Client（提供一个临时 URL 即可，prisma generate 不需要真正连接）
+# 安装完整依赖
 ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder?schema=public"
+RUN pnpm install --frozen-lockfile
+
+# 生成 Prisma Client
 RUN cd apps/server && npx prisma generate
 
-# 构建
-RUN pnpm run build --filter=@easy-i18n/server
+# 构建 server
+RUN pnpm --filter @easy-i18n/server run build
 
 # ==================== 阶段2：运行 ====================
 FROM node:20-slim AS runner
 
 WORKDIR /app
 
-# 安装 pnpm 和 OpenSSL（Prisma 在 runtime migrate deploy 需要）
-RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+# 安装 pnpm、OpenSSL
+RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN npm install -g pnpm@9
 
-# 复制构建产物和必要文件
-COPY --from=builder /app/package.json /app/pnpm-workspace.yaml ./
-COPY --from=builder /app/apps/server/package.json ./apps/server/
+# 复制 server 产物和 prisma schema
+COPY --from=builder /app/apps/server/package.json ./apps/server/package.json
 COPY --from=builder /app/apps/server/dist ./apps/server/dist
 COPY --from=builder /app/apps/server/prisma ./apps/server/prisma
-COPY --from=builder /app/packages/shared-types/package.json ./packages/shared-types/
+
+# 复制 monorepo 配置和共享包
+COPY --from=builder /app/package.json /app/pnpm-workspace.yaml /app/pnpm-lock.yaml ./
+COPY --from=builder /app/packages/shared-types/package.json ./packages/shared-types/package.json
 COPY --from=builder /app/packages/shared-types/src ./packages/shared-types/src
-COPY --from=builder /app/packages/ast-engine/package.json ./packages/ast-engine/
+COPY --from=builder /app/packages/ast-engine/package.json ./packages/ast-engine/package.json
 COPY --from=builder /app/packages/ast-engine/src ./packages/ast-engine/src
 
-# 安装生产依赖
+# 在 runner 阶段用 pnpm 安装生产依赖
 ENV DATABASE_URL="postgresql://postgres:postgres123@postgres:5432/easy_i18n?schema=public"
-RUN pnpm install --prod
+RUN pnpm install --frozen-lockfile --prod
 
 # 生成 Prisma Client
 RUN cd apps/server && npx prisma generate
 
 EXPOSE 3000
 
-# 启动命令：先执行数据库迁移，再启动服务
+# 启动命令
 CMD ["sh", "-c", "cd apps/server && npx prisma migrate deploy && node dist/main.js"]
