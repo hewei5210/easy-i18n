@@ -1,5 +1,12 @@
 import { Controller, Get, Post, Param, Body, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse as ApiSwaggerResponse,
+  ApiBearerAuth,
+  ApiBody,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { LocalePackService } from './locale-pack.service';
 import { IsArray, IsString, IsBoolean, IsOptional } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -39,8 +46,8 @@ export class LocalePackController {
   @ApiOperation({ summary: '导出指定语言的语言包' })
   @ApiQuery({ name: 'structure', description: '导出结构', enum: ExportStructure, required: false })
   @ApiQuery({ name: 'namespace', description: '命名空间', required: false })
-  @ApiResponse({ status: 200, description: '返回语言包' })
-  @ApiResponse({ status: 404, description: '项目不存在' })
+  @ApiSwaggerResponse({ status: 200, description: '返回语言包' })
+  @ApiSwaggerResponse({ status: 404, description: '项目不存在' })
   async exportLocalePack(
     @Param('id') id: string,
     @Param('lang') lang: string,
@@ -54,8 +61,8 @@ export class LocalePackController {
   @Post('writeback')
   @ApiOperation({ summary: '回写仓库' })
   @ApiBody({ type: WriteBackDto })
-  @ApiResponse({ status: 200, description: '回写完成' })
-  @ApiResponse({ status: 404, description: '项目不存在' })
+  @ApiSwaggerResponse({ status: 200, description: '回写完成' })
+  @ApiSwaggerResponse({ status: 404, description: '项目不存在' })
   async writeBack(
     @Param('id') id: string,
     @Body() dto: WriteBackDto,

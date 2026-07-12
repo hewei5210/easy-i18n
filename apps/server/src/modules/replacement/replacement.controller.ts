@@ -1,5 +1,5 @@
 import { Controller, Post, Get, Param, Body, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse as ApiSwaggerResponse, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { ReplacementService } from './replacement.service';
 import type { ReplacementResult, CodeDiff, ApiResponse } from '@easy-i18n/shared-types';
 
@@ -31,8 +31,8 @@ export class ReplacementController {
 
   @Post('replace')
   @ApiOperation({ summary: '执行国际化函数替换' })
-  @ApiResponse({ status: 201, description: '替换完成' })
-  @ApiResponse({ status: 404, description: '项目不存在' })
+  @ApiSwaggerResponse({ status: 201, description: '替换完成' })
+  @ApiSwaggerResponse({ status: 404, description: '项目不存在' })
   async executeReplacement(
     @Param('id') id: string,
     @Body() dto: ReplaceRequestDto,
@@ -46,7 +46,7 @@ export class ReplacementController {
 
   @Get('replacements')
   @ApiOperation({ summary: '获取替换结果' })
-  @ApiResponse({ status: 200, description: '返回替换结果' })
+  @ApiSwaggerResponse({ status: 200, description: '返回替换结果' })
   async getReplacements(@Param('id') id: string): Promise<ApiResponse<ReplacementResult | null>> {
     const data = await this.replacementService.getReplacements(id);
     return { code: 0, message: 'success', data };
@@ -54,7 +54,7 @@ export class ReplacementController {
 
   @Get('replacements/diff')
   @ApiOperation({ summary: '获取 Diff 预览' })
-  @ApiResponse({ status: 200, description: '返回代码 Diff' })
+  @ApiSwaggerResponse({ status: 200, description: '返回代码 Diff' })
   async getDiffPreview(@Param('id') id: string): Promise<ApiResponse<CodeDiff[]>> {
     const data = await this.replacementService.getDiffPreview(id);
     return { code: 0, message: 'success', data };
@@ -63,8 +63,8 @@ export class ReplacementController {
   @Post('rollback')
   @ApiOperation({ summary: '回滚替换' })
   @ApiBody({ type: RollbackRequestDto })
-  @ApiResponse({ status: 200, description: '回滚成功' })
-  @ApiResponse({ status: 404, description: '快照不存在' })
+  @ApiSwaggerResponse({ status: 200, description: '回滚成功' })
+  @ApiSwaggerResponse({ status: 404, description: '快照不存在' })
   async rollback(
     @Param('id') id: string,
     @Body() dto: RollbackRequestDto,

@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EntryStatus } from '@easy-i18n/shared-types';
 import type { TermEntry, Translation, PaginatedResponse, ApiResponse } from '@easy-i18n/shared-types';
@@ -32,8 +33,8 @@ export class TranslationService {
     const sortBy = options.sortBy ?? 'extractedAt';
     const sortOrder = options.sortOrder ?? 'desc';
 
-    const where: { projectId: string; AND?: unknown[] } = { projectId };
-    const andConditions: unknown[] = [];
+    const where: Prisma.TermEntryWhereInput = { projectId };
+    const andConditions: Prisma.TermEntryWhereInput[] = [];
 
     if (options.search) {
       andConditions.push({
@@ -160,7 +161,7 @@ export class TranslationService {
     const updatedEntries: TermEntry[] = [];
 
     for (const entry of entries) {
-      const translations: Translation[] = (entry.translations as Translation[]) ?? [];
+      const translations: Translation[] = (entry.translations as unknown as Translation[]) ?? [];
 
       for (const lang of targetLanguages) {
         // 检查是否已有该语言的翻译
@@ -216,7 +217,7 @@ export class TranslationService {
     if (format === 'csv') {
       // CSV 格式导出
       const rows = entries.map((e) => {
-        const translations = (e.translations as Translation[]) ?? [];
+        const translations = (e.translations as unknown as Translation[]) ?? [];
         const lang = options.language ?? 'en';
         const translation = translations.find((t) => t.language === lang);
         return {
@@ -232,7 +233,7 @@ export class TranslationService {
 
     // JSON 格式导出
     const data = entries.map((e) => {
-      const translations = (e.translations as Translation[]) ?? [];
+      const translations = (e.translations as unknown as Translation[]) ?? [];
       const translationsMap: Record<string, string> = {};
       for (const t of translations) {
         translationsMap[t.language] = t.text;

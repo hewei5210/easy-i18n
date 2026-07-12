@@ -1,6 +1,5 @@
 import { IsString, IsOptional, IsObject, MinLength, MaxLength } from 'class-validator';
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import type { PartialType } from '@nestjs/swagger';
+import { ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { CreateProjectDto } from './create-project.dto';
 import { ProjectStatus } from '@easy-i18n/shared-types';
 import { IsEnum } from 'class-validator';

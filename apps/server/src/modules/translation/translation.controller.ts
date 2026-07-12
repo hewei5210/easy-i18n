@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Put, Delete, Param, Body, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse as ApiSwaggerResponse, ApiBearerAuth, ApiQuery, ApiBody } from '@nestjs/swagger';
 import { TranslationService } from './translation.service';
 import { IsString, IsOptional, IsArray, IsEnum, MinLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -89,7 +89,7 @@ export class TranslationController {
   @ApiQuery({ name: 'pageSize', description: '每页条数', required: false })
   @ApiQuery({ name: 'search', description: '搜索关键词', required: false })
   @ApiQuery({ name: 'status', description: '词条状态', enum: EntryStatus, required: false })
-  @ApiResponse({ status: 200, description: '返回分页词条列表' })
+  @ApiSwaggerResponse({ status: 200, description: '返回分页词条列表' })
   async findEntries(
     @Param('id') id: string,
     @Query('page') page?: number,
@@ -103,7 +103,7 @@ export class TranslationController {
 
   @Post()
   @ApiOperation({ summary: '创建词条' })
-  @ApiResponse({ status: 201, description: '创建成功' })
+  @ApiSwaggerResponse({ status: 201, description: '创建成功' })
   async createEntry(@Param('id') id: string, @Body() dto: CreateEntryDto): Promise<ApiResponse<TermEntry>> {
     const data = await this.translationService.createEntry(id, dto);
     return { code: 0, message: '创建成功', data };
@@ -111,8 +111,8 @@ export class TranslationController {
 
   @Put(':entryId')
   @ApiOperation({ summary: '更新词条' })
-  @ApiResponse({ status: 200, description: '更新成功' })
-  @ApiResponse({ status: 404, description: '词条不存在' })
+  @ApiSwaggerResponse({ status: 200, description: '更新成功' })
+  @ApiSwaggerResponse({ status: 404, description: '词条不存在' })
   async updateEntry(
     @Param('id') id: string,
     @Param('entryId') entryId: string,
@@ -124,8 +124,8 @@ export class TranslationController {
 
   @Delete(':entryId')
   @ApiOperation({ summary: '删除词条' })
-  @ApiResponse({ status: 200, description: '删除成功' })
-  @ApiResponse({ status: 404, description: '词条不存在' })
+  @ApiSwaggerResponse({ status: 200, description: '删除成功' })
+  @ApiSwaggerResponse({ status: 404, description: '词条不存在' })
   async deleteEntry(
     @Param('id') id: string,
     @Param('entryId') entryId: string,
@@ -137,7 +137,7 @@ export class TranslationController {
   @Post('mt')
   @ApiOperation({ summary: '机器翻译预填' })
   @ApiBody({ type: MachineTranslateDto })
-  @ApiResponse({ status: 200, description: '机器翻译完成' })
+  @ApiSwaggerResponse({ status: 200, description: '机器翻译完成' })
   async machineTranslate(
     @Param('id') id: string,
     @Body() dto: MachineTranslateDto,
@@ -153,7 +153,7 @@ export class TranslationController {
   @ApiOperation({ summary: '导出词条' })
   @ApiQuery({ name: 'format', description: '导出格式（json/csv）', required: false })
   @ApiQuery({ name: 'language', description: '导出语言', required: false })
-  @ApiResponse({ status: 200, description: '导出成功' })
+  @ApiSwaggerResponse({ status: 200, description: '导出成功' })
   async exportEntries(
     @Param('id') id: string,
     @Query('format') format?: 'json' | 'csv',

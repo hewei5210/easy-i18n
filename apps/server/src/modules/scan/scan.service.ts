@@ -4,7 +4,6 @@ import {
   scanDirectory,
   extractFromFile,
   generateKey,
-  generateKeysForEntries,
 } from '@easy-i18n/ast-engine';
 import { KeyStrategy, ProjectStatus, FileType } from '@easy-i18n/shared-types';
 import type {
@@ -212,7 +211,7 @@ export class ScanService {
     }
     // 查找该项目最新的进度
     for (const [key, progress] of this.progressMap.entries()) {
-      if (key === scanId && progress.projectId === projectId) {
+      if (key === scanId) {
         return progress;
       }
     }

@@ -40,7 +40,7 @@ export class LocalePackService {
     const entriesMap: Record<string, string> = {};
 
     for (const entry of entries) {
-      const translations = (entry.translations as Translation[]) ?? [];
+      const translations = (entry.translations as unknown as Translation[]) ?? [];
       const translation = translations.find((t) => t.language === language);
 
       if (translation && translation.text) {
