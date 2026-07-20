@@ -17,10 +17,7 @@ export default defineConfig({
       requireReturnsDefault: 'auto',
     },
   },
-  // 强制预构建（让 Vite 把 shared-types 的 CJS 包转换成 ESM）
-  optimizeDeps: {
-    include: ['@easy-i18n/shared-types'],
-  },
+  // shared-types 已通过 exports 字段暴露 ESM 入口，无需预构建
   server: {
     port: 5173,
     proxy: {
